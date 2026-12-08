@@ -24,17 +24,17 @@ One file, about 14 KB (under 6 KB gzipped). No dependency, no build step. Works 
 ## Use it
 
 ```
-npm install bahth
+npm install @majhul/bahth
 ```
 
 ```js
-import { createSearch, highlight } from 'bahth';
+import { createSearch, highlight } from '@majhul/bahth';
 ```
 
 Types for TypeScript and editors come with it. Without a build step, import it from a CDN,
 
 ```js
-import { createSearch, highlight } from 'https://cdn.jsdelivr.net/npm/bahth/src/bahth.js';
+import { createSearch, highlight } from 'https://cdn.jsdelivr.net/npm/@majhul/bahth/src/bahth.js';
 ```
 
 or copy `src/bahth.js` (and `src/bahth.d.ts`) into your project. Then:
