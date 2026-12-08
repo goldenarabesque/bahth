@@ -1,5 +1,12 @@
 <p align="center"><img src="assets/logo.svg" width="380" alt="bahth بحث"></p>
 
+<p align="center">
+  <a href="https://www.npmjs.com/package/@majhul/bahth"><img src="https://img.shields.io/npm/v/@majhul/bahth?label=npm&color=1B2B52" alt="npm version"></a>
+  <a href="https://github.com/goldenarabesque/bahth/actions/workflows/test.yml"><img src="https://github.com/goldenarabesque/bahth/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/dependencies-0-A8823A" alt="No dependency">
+  <img src="https://img.shields.io/badge/license-MIT-5E8580" alt="MIT licence">
+</p>
+
 # bahth بحث
 
 Arabic search for the web. It finds a word however it is written: with or without harakat, with any hamza or alef, in Arabic script, or in a French, English or arabizi spelling.

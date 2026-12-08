@@ -231,13 +231,13 @@ mark{background:linear-gradient(transparent 58%,rgba(168,130,58,.3) 0);color:inh
     <div>
       <p class="label">Use it in a page</p>
       <h2>One file. Nothing to install.</h2>
-      <p>Import it from jsDelivr or copy <span class="mono">src/bahth.js</span> into your project. Tell it which fields to search and how much each one counts.</p>
-      <ul class="facts"><li>14 KB</li><li>no dependency</li><li>browser and Node</li><li>MIT</li></ul>
+      <p>Install it from npm, import it from jsDelivr, or copy <span class="mono">src/bahth.js</span> into your project. Tell it which fields to search and how much each one counts. Types for TypeScript come with it.</p>
+      <ul class="facts"><li>14 KB</li><li>no dependency</li><li>TypeScript types</li><li>MIT</li></ul>
     </div>
     <div class="code">
       <button id="copy" type="button">Copy</button>
-<pre id="snippet"><span class="c">// one file, no dependency</span>
-import { createSearch } from <span class="s">'./bahth.js'</span>
+<pre id="snippet"><span class="c">// npm install @majhul/bahth</span>
+import { createSearch } from <span class="s">'@majhul/bahth'</span>
 
 const search = createSearch(books, {
   fields: { title: 2, author: 1 },
