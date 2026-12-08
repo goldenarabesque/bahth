@@ -11,7 +11,7 @@
 
 Arabic search for the web. It finds a word however it is written: with or without harakat, with any hamza or alef, in Arabic script, or in a French, English or arabizi spelling.
 
-**[Try the demo](https://goldenarabesque.github.io/bahth/)** — made for [majhul.xyz](https://majhul.xyz).
+**[Try the demo](https://majhul.xyz/bahth/)** — made for [majhul.xyz](https://majhul.xyz).
 
 One file, about 14 KB (under 6 KB gzipped). No dependency, no build step. Works in browsers and in Node.
 
