@@ -1,17 +1,42 @@
 {
   "name": "bahth",
   "version": "0.1.0",
-  "description": "Arabic search for the web: finds a word with or without harakat, with any hamza, in Arabic script or in Latin and arabizi spellings.",
+  "description": "Arabic search for the web: finds a word with or without harakat, with any hamza, in Arabic script or in English, French and arabizi spellings.",
   "type": "module",
-  "main": "src/bahth.js",
-  "exports": "./src/bahth.js",
-  "files": ["src"],
+  "main": "./src/bahth.js",
+  "types": "./src/bahth.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/bahth.d.ts",
+      "default": "./src/bahth.js"
+    }
+  },
+  "files": [
+    "src"
+  ],
+  "sideEffects": false,
   "scripts": {
     "test": "node --test"
   },
-  "keywords": ["arabic", "search", "normalize", "harakat", "tashkeel", "transliteration", "arabizi", "fuzzy-search"],
+  "keywords": [
+    "arabic",
+    "search",
+    "fuzzy-search",
+    "normalize",
+    "harakat",
+    "tashkeel",
+    "diacritics",
+    "transliteration",
+    "arabizi",
+    "stemming"
+  ],
+  "author": "majhul (https://majhul.xyz)",
   "homepage": "https://goldenarabesque.github.io/bahth/",
-  "repository": "github:goldenarabesque/bahth",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/goldenarabesque/bahth.git"
+  },
+  "bugs": "https://github.com/goldenarabesque/bahth/issues",
   "license": "MIT",
   "engines": {
     "node": ">=18"

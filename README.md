@@ -23,13 +23,21 @@ One file, about 14 KB (under 6 KB gzipped). No dependency, no build step. Works 
 
 ## Use it
 
-Nothing to install: import it from jsDelivr,
-
-```js
-import { createSearch, highlight } from 'https://cdn.jsdelivr.net/gh/goldenarabesque/bahth@main/src/bahth.js';
+```
+npm install bahth
 ```
 
-or copy `src/bahth.js` into your project. Then:
+```js
+import { createSearch, highlight } from 'bahth';
+```
+
+Types for TypeScript and editors come with it. Without a build step, import it from a CDN,
+
+```js
+import { createSearch, highlight } from 'https://cdn.jsdelivr.net/npm/bahth/src/bahth.js';
+```
+
+or copy `src/bahth.js` (and `src/bahth.d.ts`) into your project. Then:
 
 ```js
 const books = [
@@ -122,6 +130,8 @@ Among equal scores, shorter items come first.
 ```
 npm test
 ```
+
+Releases: bump `version` in `package.json`, then publish a GitHub release tagged `v` + that version. The workflow tests and publishes it to npm.
 
 The demo is `index.html`: open it through any static server (`python -m http.server`), as browsers refuse modules from `file://`.
 
