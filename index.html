@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bahth Arabic search</title>
+<meta name="claude:search" content="Live demo of bahth, a small open-source JavaScript library for searching Arabic text. Type a title or an author in Arabic, with or without harakat, or in a Latin spelling such as boukhari, tirmizi or arabizi, and see which classical books match and why. Cream paper page with a collage of shapes: a stone arch with steps, sheets of geometric lattice, watercolour washes, a terracotta triangle and gold flecks.">
+<link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600&family=Reem+Kufi:wght@500&family=Figtree:wght@400;500;600&family=Amiri:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE calm, scholarly, warm: a manuscript library in morning light
+   IDEA a collage of cut shapes, each carrying a pattern: stone arch, lattice sheets, washes, a terracotta wedge
+   PICTURE full-bleed collage on the right of the first screen, the text and the search laid over its light side
+   COLOUR cream #F4EEE2, ink #2A231C, navy #1B2B52, gold #A8823A, sage-teal #5E8580, dusty terracotta #C98A6E
+   TYPE El Messiri for titles, Amiri for Arabic book titles, Figtree for text, IBM Plex Mono for labels
+   LAYOUT laptop: text and search left over the collage; results beside the engine panel; phone: collage behind the text */
+:root{color-scheme:light;--bg:#F4EEE2;--paper:#FBF8F1;--ink:#2A231C;--muted:#6B6358;--faint:#9A9184;--navy:#1B2B52;--gold:#A8823A;--sage:#5E8580;--terra:#C98A6E;--line:rgba(42,35,28,.12);--line2:rgba(42,35,28,.22);--lace:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cg fill='none' stroke='%23F7F1E6' stroke-width='1.25' opacity='.85'%3E%3Crect x='12' y='12' width='22' height='22'/%3E%3Crect x='12' y='12' width='22' height='22' transform='rotate(45 23 23)'/%3E%3Cpath d='M0 23h7.5M38.5 23h7.5M23 0v7.5M23 38.5v7.5'/%3E%3Ccircle cx='23' cy='23' r='5.5'/%3E%3C/g%3E%3Ccircle cx='23' cy='23' r='1.8' fill='%23E6C989'/%3E%3Ccircle cx='0' cy='0' r='2.2' fill='%23F7F1E6' opacity='.7'/%3E%3C/svg%3E")}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.6 "Figtree","Amiri",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.label{font:500 12px/1.5 "IBM Plex Mono",monospace;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0}
+.label::before{content:"";width:40px;height:1px;background:var(--gold)}
+.label .ar{letter-spacing:0;font-size:15px}
+.ar{font-family:"Amiri",serif}
+.lace{height:30px;background:var(--lace) 0 1px/30px 30px,#6F918C;border-block:1px solid #C9B48A}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero-wrap{position:relative;overflow:hidden;isolation:isolate}
+.hero-art{position:absolute;top:0;right:0;bottom:0;width:62%;z-index:-2}
+.hero-art svg{width:100%;height:100%;display:block}
+.hero-wrap::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--bg) 36%,rgba(244,238,226,.8) 46%,rgba(244,238,226,0) 60%)}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand b{font:600 27px/1 "El Messiri",serif}
+.brand i{font:500 25px/1 "Reem Kufi",sans-serif;font-style:normal;color:var(--terra)}
+.links{display:flex;gap:30px;font-size:15px}
+.links a{color:var(--ink);text-decoration:none;opacity:.75}
+.links a:hover{opacity:1}
+.pill{font:500 12.5px/1 "IBM Plex Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);text-decoration:none;border:1px solid var(--ink);border-radius:999px;padding:14px 22px;white-space:nowrap;background:rgba(251,248,241,.6)}
+.pill:hover{background:var(--ink);color:var(--paper)}
+.hero{padding-top:clamp(24px,5vw,72px);padding-bottom:clamp(36px,5vw,72px)}
+.hero .text{max-width:600px}
+h1{font:500 clamp(40px,5.4vw,66px)/1.05 "El Messiri",serif;letter-spacing:-.01em;margin:22px 0 20px;text-wrap:balance}
+h1 span{color:var(--gold)}
+.lede{color:var(--muted);font-size:17.5px;max-width:46ch;margin:0 0 28px}
+.tool{max-width:600px}
+.field{position:relative}
+.field svg{position:absolute;left:22px;top:50%;translate:0 -50%;pointer-events:none}
+#q{width:100%;font:500 21px/1.3 "Figtree","Amiri",system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--line2);border-radius:999px;padding:18px 24px 18px 58px;outline:none;box-shadow:0 18px 36px -24px rgba(42,35,28,.45);transition:border-color .2s,box-shadow .2s}
+#q:focus{border-color:var(--navy);box-shadow:0 0 0 4px rgba(27,43,82,.12),0 18px 36px -24px rgba(42,35,28,.45)}
+#q::placeholder{color:var(--faint)}
+#q::-webkit-search-cancel-button{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:0;list-style:none}
+.chips button{font:inherit;font-size:14px;color:var(--ink);background:rgba(251,248,241,.82);border:1px solid var(--line);border-radius:999px;min-height:38px;padding:5px 14px;cursor:pointer;display:inline-flex;gap:8px;align-items:baseline}
+.chips button i{font:500 10.5px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;font-style:normal;color:var(--faint)}
+.chips button:hover,.chips button:focus-visible{border-color:var(--ink);outline:none}
+.chips button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#F4EEE2}
+.chips button[aria-pressed=true] i{color:#D8BE88}
+@media(max-width:900px){
+  .links{display:none}
+  .hero-art{width:100%;opacity:.95}
+  .hero-wrap::before{background:linear-gradient(180deg,rgba(244,238,226,.55) 0%,rgba(244,238,226,.35) 40%,rgba(244,238,226,.82) 70%,var(--bg) 100%)}
+  .hero-art svg{object-position:right}
+}
+@media(max-width:600px){.pill{padding:12px 14px;letter-spacing:.1em}}
+</style>
+<div class="hero-wrap" id="top">
+  <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 800 760" preserveAspectRatio="xMaxYMid slice" id="art"></svg></div>
+  <nav class="band" style="padding-block:22px">
+    <a class="brand" href="#top" aria-label="bahth">
+      <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="lg"><polygon points="27.00,6.00 33.15,12.15 41.85,12.15 41.85,20.85 48.00,27.00 41.85,33.15 41.85,41.85 33.15,41.85 27.00,48.00 20.85,41.85 12.15,41.85 12.15,33.15 6.00,27.00 12.15,20.85 12.15,12.15 20.85,12.15"/></clipPath></defs><path d="M41.6 41.6 L55.5 55.5" stroke="#1F3C73" stroke-width="7" stroke-linecap="round"/><path d="M40.2 40.2 L44.4 44.4" stroke="#E0B04A" stroke-width="7.6"/><polygon points="27.00,6.00 33.15,12.15 41.85,12.15 41.85,20.85 48.00,27.00 41.85,33.15 41.85,41.85 33.15,41.85 27.00,48.00 20.85,41.85 12.15,41.85 12.15,33.15 6.00,27.00 12.15,20.85 12.15,12.15 20.85,12.15" fill="#F6EAD3"/><g clip-path="url(#lg)"><path d="M4 32 C 13 26.5, 22 27, 30 30.5 S 44 31, 50 27.5 V52 H4 Z" fill="#E0A253"/><path d="M4 37.5 C 12 31.5, 21 31.5, 29 35.5 S 43 41.5, 50 35.5 V52 H4 Z" fill="#C2643A"/><path d="M27 12.6L29.6 15.2L27 17.8L24.4 15.2Z M22.6 18.6L25.2 21.2L22.6 23.8L20 21.2Z M31.4 18.6L34 21.2L31.4 23.8L28.8 21.2Z" fill="#1F3C73"/></g><polygon points="27.00,6.00 33.15,12.15 41.85,12.15 41.85,20.85 48.00,27.00 41.85,33.15 41.85,41.85 33.15,41.85 27.00,48.00 20.85,41.85 12.15,41.85 12.15,33.15 6.00,27.00 12.15,20.85 12.15,12.15 20.85,12.15" fill="none" stroke="#1F3C73" stroke-width="4"/></svg>
+      <b>bahth</b><i lang="ar">بحث</i>
+    </a>
+    <div class="links"><a href="#search">Search</a><a href="#how">How it reads</a><a href="#use">Use it</a></div>
+    <a class="pill" href="https://github.com/goldenarabesque/bahth">View on GitHub</a>
+  </nav>
+  <header class="band hero">
+    <div class="text">
+      <p class="label"><span class="ar">بحث</span> · Arabic search · Open source</p>
+      <h1>Find any word, however it is <span>written.</span></h1>
+      <p class="lede">A small JavaScript library that searches Arabic the way people type it: with or without harakat, with any hamza, in Arabic script or in a French, English or arabizi spelling.</p>
+    </div>
+    <div class="tool" id="search">
+      <div class="field">
+        <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search the catalogue</label>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="#1B2B52" stroke-width="1.8"/><path d="M13 13l5 5" stroke="#1B2B52" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input id="q" type="search" dir="auto" autocomplete="off" spellcheck="false" value="boukhari" placeholder="A title or an author, in any spelling">
+      </div>
+      <ul class="chips" id="chips" aria-label="Examples"></ul>
+    </div>
+  </header>
+</div>
+
+<div class="lace" aria-hidden="true"></div>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.count{font:500 12px "IBM Plex Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.count b{color:var(--gold)}
+.res{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.card{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:20px 24px 16px;box-shadow:0 16px 32px -28px rgba(42,35,28,.55);animation:rise .3s ease-out both;overflow:hidden}
+.card::before{content:"";position:absolute;top:0;right:0;width:70px;height:70px;background:var(--lace) 0 0/22px 22px,#7E9C97;clip-path:polygon(100% 0,100% 100%,0 0);opacity:.85}
+@keyframes rise{from{opacity:0;transform:translateY(5px)}}
+.card .t-ar{font:700 27px/1.55 "Amiri",serif;color:var(--ink);padding-right:34px}
+.card .t-lat{font:500 20px/1.35 "El Messiri",serif}
+.card .by{color:var(--muted);font-size:14.5px;display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:4px}
+.card .by .ar{font-size:17px}
+mark{background:linear-gradient(transparent 58%,rgba(168,130,58,.3) 0);color:inherit;padding:0 .05em}
+.why{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line2)}
+.why span{font-size:13.5px;color:var(--muted);display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.why span::before{content:"";width:7px;height:7px;background:var(--k);transform:rotate(45deg)}
+.why span b{font:500 10.5px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--k)}
+.empty{background:var(--paper);border:1px dashed var(--line2);border-radius:20px;padding:24px 22px;color:var(--muted)}
+.sample{color:var(--faint);font-size:13.5px;margin:14px 0 0}
+.eng{position:sticky;top:16px;color:#ECE4D4;border-radius:20px;padding:22px 22px 18px;background:linear-gradient(rgba(27,43,82,.95),rgba(27,43,82,.95)),var(--lace) 0 0/40px 40px,#3a4a70;box-shadow:0 22px 40px -28px rgba(27,43,82,.8)}
+@media(max-width:900px){.eng{position:static}}
+.eng h2{font:500 25px/1.15 "El Messiri",serif;margin:0 0 6px;color:#F4EEE2}
+.eng>p{margin:0 0 14px;color:#B8B6B4;font-size:14.5px}
+.tok{border-top:1px solid rgba(244,238,226,.14);padding:12px 0;display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:4px 12px;font-size:14.5px;margin:0}
+.tok dt{color:#A3A3A8;font:500 11px/2 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase}
+.tok dd{margin:0;overflow-wrap:anywhere}
+.tok .w{grid-column:1/-1;font:500 21px/1.3 "El Messiri",serif;letter-spacing:0;text-transform:none;color:#F4EEE2;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.tok .w small{font:500 10.5px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:#D8BE88}
+.key{font:500 13.5px "IBM Plex Mono",monospace;background:rgba(216,190,136,.16);color:#E8D2A2;border:1px solid rgba(216,190,136,.36);border-radius:6px;padding:1px 7px;margin:0 5px 4px 0;display:inline-block}
+.legend{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;margin:14px 0 0;padding-top:14px;border-top:1px solid rgba(244,238,226,.14);font-size:13.5px}
+.legend dt{display:flex;align-items:center;gap:8px;font:500 10.5px/1.9 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:#F4EEE2}
+.legend dt::before{content:"";width:7px;height:7px;background:var(--k);transform:rotate(45deg);box-shadow:0 0 0 1.5px rgba(244,238,226,.55)}
+.legend dd{margin:0;color:#B8B6B4}
+</style>
+<main class="band">
+  <div class="grid">
+    <section aria-live="polite">
+      <p class="count" id="count"></p>
+      <ol class="res" id="res"></ol>
+      <p class="sample">Sample catalogue: 27 classical works, listed the way a French bookshop would list them.</p>
+    </section>
+    <aside class="eng" aria-label="How the engine reads your search">
+      <h2>How it reads your search</h2>
+      <p>Each word once cleaned up. Keys are consonant skeletons shared by every spelling of a word.</p>
+      <div id="toks"></div>
+      <dl class="legend" id="legend"></dl>
+    </aside>
+  </div>
+</main>
+
+<style>
+.how h2,.use h2{font:500 clamp(30px,3.6vw,44px)/1.08 "El Messiri",serif;margin:14px 0 24px;text-wrap:balance}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.step .top{height:90px;position:relative;overflow:hidden}
+.step .top svg{position:absolute;inset:0;width:100%;height:100%}
+.step .body{padding:18px 22px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+.step h3{font:500 24px/1.2 "El Messiri",serif;margin:0}
+.step p{margin:0;color:var(--muted);font-size:15px}
+.ex{list-style:none;margin:auto 0 0;padding:0;display:grid;gap:6px}
+.ex li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;border-top:1px dashed var(--line2);padding-top:7px}
+.ex .a{text-align:right;color:var(--muted);font-family:"Amiri","Figtree",serif;font-size:17px}
+.ex .b{text-align:left;font-family:"Amiri","Figtree",serif;font-size:17px}
+.ex .k{text-align:left;font:500 14px "IBM Plex Mono",monospace;color:var(--gold)}
+.ex .arrow{color:var(--terra)}
+</style>
+<section class="band how" id="how">
+  <p class="label">How it reads a word</p>
+  <h2>Three passes, so every spelling meets.</h2>
+  <div class="steps">
+    <article class="step">
+      <div class="top"><svg viewBox="0 0 360 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="90" fill="#EFE6D6"/><path d="M0 90 L0 40 C 80 10, 150 70, 230 30 S 330 20, 360 0 V90Z" fill="#7E9C97"/><path d="M0 90 L0 40 C 80 10, 150 70, 230 30 S 330 20, 360 0 V90Z" fill="url(#p-lace)"/><path d="M250 90 V48 a26 26 0 0 1 52 0 V90Z" fill="#E7DAC2"/><path d="M262 90 V52 a14 14 0 0 1 28 0 V90Z" fill="#D2BF9C"/></svg></div>
+      <div class="body"><h3>Cleaned</h3>
+      <p>Harakat, tatweel and invisible marks go; alef, hamza, ى and ة take one form; digits and ligatures become plain.</p>
+      <ul class="ex" id="ex-clean"></ul></div>
+    </article>
+    <article class="step">
+      <div class="top"><svg viewBox="0 0 360 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="90" fill="#F0E6D3"/><path d="M60 90 L170 0 L280 90Z" fill="#C98A6E"/><path d="M60 90 L170 0 L280 90Z" fill="url(#p-dia)"/><circle cx="300" cy="30" r="22" fill="#E3C98F" opacity=".8"/><g fill="#A8823A"><circle cx="40" cy="30" r="2"/><circle cx="58" cy="52" r="1.4"/><circle cx="322" cy="70" r="1.8"/><circle cx="210" cy="20" r="1.2"/></g></svg></div>
+      <div class="body"><h3>Stemmed</h3>
+      <p>The article, an attached و ف ب ك ل and common endings fall away, so a word meets its other forms.</p>
+      <ul class="ex" id="ex-stem"></ul></div>
+    </article>
+    <article class="step">
+      <div class="top"><svg viewBox="0 0 360 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="90" fill="#1B2B52"/><rect width="360" height="90" fill="url(#p-lace)" opacity=".35"/><g fill="#D8BE88"><path d="M180 18L188 26L180 34L172 26Z"/><path d="M166 40L174 48L166 56L158 48Z"/><path d="M194 40L202 48L194 56L186 48Z"/></g></svg></div>
+      <div class="body"><h3>Keyed</h3>
+      <p>Each word becomes its consonants. Arabic script, French, English and arabizi spellings land on the same key.</p>
+      <ul class="ex" id="ex-keys"></ul></div>
+    </article>
+  </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <pattern id="p-lace" width="30" height="30" patternUnits="userSpaceOnUse"><g fill="none" stroke="#F6F0E4" stroke-width="1.1" opacity=".9"><rect x="8" y="8" width="14" height="14"/><rect x="8" y="8" width="14" height="14" transform="rotate(45 15 15)"/><path d="M0 15h5M25 15h5M15 0v5M15 25v5"/></g><circle cx="15" cy="15" r="1.6" fill="#E3C98F"/></pattern>
+    <pattern id="p-dia" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M8 0L16 8L8 16L0 8Z" fill="none" stroke="#F3DCCB" stroke-width="1" opacity=".55"/></pattern>
+  </defs></svg>
+</section>
+
+<style>
+.use-band{background:var(--navy);color:#ECE4D4;margin-top:clamp(12px,3vw,32px);position:relative;overflow:hidden}
+.use-band::after{content:"";position:absolute;right:-120px;top:-80px;width:420px;height:420px;border-radius:50%;background:var(--lace) 0 0/34px 34px,#5E8580;opacity:.22;pointer-events:none}
+.use{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center;position:relative;z-index:1}
+@media(max-width:900px){.use{grid-template-columns:minmax(0,1fr)}}
+.use .label{color:#D8BE88}
+.use .label::before{background:#D8BE88}
+.use h2{color:#F4EEE2}
+.use p{color:#C4C0B8;margin:0 0 14px}
+.facts{list-style:none;padding:0;margin:18px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.facts li{font:500 11.5px "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;border:1px solid rgba(244,238,226,.32);border-radius:999px;padding:8px 14px;color:#F4EEE2}
+.code{position:relative;background:#14213F;border:1px solid rgba(244,238,226,.12);border-radius:20px}
+.code pre{margin:0;padding:22px 22px 20px;overflow-x:auto;font:14px/1.7 "IBM Plex Mono",monospace;color:#ECE4D4}
+.code .c{color:#8E95A8}
+.code .s{color:#E8CE95}
+#copy{position:absolute;top:12px;right:12px;font:500 11.5px "IBM Plex Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);background:#F4EEE2;border:0;border-radius:999px;min-height:36px;padding:6px 16px;cursor:pointer}
+#copy:hover,#copy:focus-visible{background:#E8D2A2;outline:none}
+</style>
+<div class="use-band">
+  <section class="band use" id="use">
+    <div>
+      <p class="label">Use it in a page</p>
+      <h2>One file. Nothing to install.</h2>
+      <p>Import it from jsDelivr or copy <span class="mono">src/bahth.js</span> into your project. Tell it which fields to search and how much each one counts.</p>
+      <ul class="facts"><li>14 KB</li><li>no dependency</li><li>browser and Node</li><li>MIT</li></ul>
+    </div>
+    <div class="code">
+      <button id="copy" type="button">Copy</button>
+<pre id="snippet"><span class="c">// one file, no dependency</span>
+import { createSearch } from <span class="s">'./bahth.js'</span>
+
+const search = createSearch(books, {
+  fields: { title: 2, author: 1 },
+})
+
+search.search(<span class="s">'boukhari'</span>)
+<span class="c">// → [{ item, score, matches, highlights }]</span></pre>
+    </div>
+  </section>
+</div>
+
+<style>
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px;color:var(--muted);font-size:14px}
+footer b{font:600 19px "El Messiri",serif;color:var(--ink)}
+footer i{font:500 18px "Reem Kufi",sans-serif;font-style:normal;color:var(--terra)}
+</style>
+<footer class="band">
+  <span><b>bahth</b> <i lang="ar">بحث</i> · open source, MIT</span>
+  <span>Made by majhul · <a href="https://majhul.xyz" style="color:var(--ink)">majhul.xyz</a></span>
+</footer>
+
+<script type="module">
+import { createSearch, analyse, highlight, normalize, stem, keys } from './src/bahth.js';
+import books from './demo/books.js';
+{
+  const search = createSearch(books, { fields: { ar: 2, lat: 2, author: 1, authorLat: 1 }, limit: 8 });
+  const KIND = {
+    exact: ['#1B2B52', 'Same word, once cleaned up'],
+    stem: ['#A8823A', 'Same word without article or ending'],
+    prefix: ['#5E8580', 'Start of a word, while you type'],
+    transliteration: ['#C0705A', 'Another spelling or the other script'],
+    partial: ['#8C6FA8', 'Start of another spelling'],
+    typo: ['#3F8A8F', 'One letter off'],
+    loose: ['#9A9184', 'Short word, same consonant'],
+  };
+  const EXAMPLES = [
+    ['boukhari', 'French'], ['صَحِيحُ', 'harakat'], ['tirmizi', 'Urdu'], ['ryad salihin', 'no article'],
+    ['اغاثه', 'no hamza'], ['ihya 3ouloum', 'arabizi'], ['coran', 'other script'], ['abou daoud', 'short'],
+    ['boukhar', 'typing'], ['الغزالى', 'ى for ي'],
+  ];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const bidi = (s) => esc(s).replace(/([؀-ۿ]+)/g, '<bdi>$1</bdi>');
+  const $ = (id) => document.getElementById(id);
+  const q = $('q');
+
+  $('chips').innerHTML = EXAMPLES.map(([t, why]) => `<li><button type="button" data-q="${esc(t)}"><span dir="auto">${esc(t)}</span><i>${bidi(why)}</i></button></li>`).join('');
+  $('legend').innerHTML = Object.entries(KIND).map(([k, [c, d]]) => `<dt style="--k:${c}">${k}</dt><dd>${esc(d)}</dd>`).join('');
+
+  const hl = (r, field) => highlight(r.item[field], r.highlights[field]?.[0]);
+  function render() {
+    const text = q.value;
+    const res = text.trim() ? search.search(text) : [];
+    for (const b of document.querySelectorAll('#chips button')) b.setAttribute('aria-pressed', String(b.dataset.q === text));
+    $('count').innerHTML = !text.trim() ? 'Type a title or an author' : res.length
+      ? `<b>${res.length}</b> ${res.length > 1 ? 'books match' : 'book matches'} every word`
+      : 'No book matches every word';
+    $('res').innerHTML = res.length ? res.map((r) => `<li class="card">
+        <div class="t-ar" lang="ar" dir="rtl">${hl(r, 'ar')}</div>
+        <div class="t-lat">${hl(r, 'lat')}</div>
+        <div class="by"><span class="ar" lang="ar" dir="rtl">${hl(r, 'author')}</span><span>${hl(r, 'authorLat')}</span></div>
+        <div class="why">${r.matches.map((m) => `<span style="--k:${KIND[m.kind][0]}"><bdi>${esc(m.query)}</bdi> → <bdi>${esc(m.word)}</bdi> <b>${m.kind}</b></span>`).join('')}</div>
+      </li>`).join('')
+      : text.trim() ? '<li class="empty">Nothing here has all these words. Try fewer words, or another spelling.</li>' : '';
+    const toks = analyse(text);
+    $('toks').innerHTML = toks.length ? toks.map((t) => `<dl class="tok">
+        <dt class="w"><bdi>${esc(t.text)}</bdi>${t.article ? '<small>article, ignored</small>' : t.skip ? '<small>small word, optional</small>' : ''}</dt>
+        <dt>cleaned</dt><dd dir="auto">${esc(t.norm)}</dd>
+        ${t.stem !== t.norm ? `<dt>stem</dt><dd dir="auto">${esc(t.stem)}</dd>` : ''}
+        <dt>keys</dt><dd>${t.keys.length ? t.keys.map((k) => `<span class="key">${esc(k)}</span>`).join('') : '<span style="color:#A3A3A8">none</span>'}</dd>
+      </dl>`).join('') : '<p style="color:#B8B6B4;margin:0">Words appear here as you type.</p>';
+  }
+
+  // Examples computed by the library itself, so the page can't drift from the code.
+  const row = (a, b, kls = 'b') => `<li><span class="a" dir="auto">${esc(a)}</span><span class="arrow" aria-hidden="true">→</span><span class="${kls}" dir="auto">${esc(b)}</span></li>`;
+  $('ex-clean').innerHTML = ['صَحِيحُ البُخَارِيِّ', 'إحياء · مسائل', 'الغزالى · فاطمة', 'تفسـيـر ٤٠'].map((w) => row(w, normalize(w))).join('');
+  $('ex-stem').innerHTML = ['والكتاب', 'الصالحين', 'للمسلمين', 'الأربعون'].map((w) => row(w, stem(normalize(w)))).join('');
+  $('ex-keys').innerHTML = [['البخاري', 'Boukhari'], ['الترمذي', 'Tirmizi'], ['القرآن', 'Coran'], ['علوم', '3ouloum']]
+    .map(([a, l]) => row(`${a} · ${l}`, keys(normalize(a))[0], 'k')).join('');
+
+  // The picture: a collage of cut shapes, each with its own pattern.
+  {
+    let seed = 11;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const dots = (n, x0, y0, w, h, colors, rmin, rmax) => {
+      let s = '';
+      for (let i = 0; i < n; i++) {
+        const x = x0 + rnd() * w, y = y0 + rnd() * h, r = rmin + rnd() * (rmax - rmin);
+        s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${colors[i % colors.length]}" opacity="${(0.5 + rnd() * 0.45).toFixed(2)}"/>`;
+      }
+      return s;
+    };
+    const sheet = 'M470 0 H800 V600 C 740 560, 650 500, 610 420 C 568 336, 548 250, 530 170 C 516 108, 494 50, 470 0Z';
+    const fold = 'M800 400 C 730 440, 650 540, 616 650 L 596 760 H800Z';
+    const wedge = 'M330 760 L500 540 L690 760Z';
+    $('art').innerHTML = `
+      <defs>
+        <radialGradient id="light" cx=".35" cy=".15" r=".8"><stop offset="0" stop-color="#FFFBF2"/><stop offset="1" stop-color="#EFE6D5"/></radialGradient>
+        <linearGradient id="stone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F3EADA"/><stop offset=".6" stop-color="#E6D8BE"/><stop offset="1" stop-color="#D8C6A4"/></linearGradient>
+        <linearGradient id="inner" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D7C3A0"/><stop offset=".7" stop-color="#EEE2CC"/><stop offset="1" stop-color="#F7EFE0"/></linearGradient>
+        <linearGradient id="dune" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EBCBA2"/><stop offset="1" stop-color="#D9A57C"/></linearGradient>
+        <pattern id="lace" width="46" height="46" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke="#F7F1E6" stroke-width="1.25" opacity=".85"><rect x="12" y="12" width="22" height="22"/><rect x="12" y="12" width="22" height="22" transform="rotate(45 23 23)"/><path d="M0 23h7.5M38.5 23h7.5M23 0v7.5M23 38.5v7.5"/><circle cx="23" cy="23" r="5.5"/></g>
+          <circle cx="23" cy="23" r="1.8" fill="#E6C989"/><circle cx="0" cy="0" r="2.2" fill="#F7F1E6" opacity=".7"/>
+        </pattern>
+        <pattern id="arab" width="60" height="60" patternUnits="userSpaceOnUse"><g fill="none" stroke="#C6AE84" stroke-width="1" opacity=".55"><circle cx="30" cy="30" r="18"/><circle cx="0" cy="0" r="18"/><circle cx="60" cy="0" r="18"/><circle cx="0" cy="60" r="18"/><circle cx="60" cy="60" r="18"/></g></pattern>
+        <pattern id="dia" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M11 0L22 11L11 22L0 11Z" fill="none" stroke="#F4DCCB" stroke-width="1" opacity=".6"/><circle cx="11" cy="11" r="1.3" fill="#F4DCCB" opacity=".7"/></pattern>
+        <filter id="wash" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="4" seed="9" result="n"/>
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.2 -.55" result="a"/>
+          <feComposite in="SourceGraphic" in2="a" operator="in" result="m"/>
+          <feDisplacementMap in="m" in2="n" scale="38"/>
+        </filter>
+        <filter id="edge" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7"/></filter>
+        <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .42  0 0 0 0 .36  0 0 0 0 .28  0 0 0 .22 0"/></filter>
+        <filter id="soft"><feGaussianBlur stdDeviation="10"/></filter>
+        <clipPath id="door"><path d="M302 700 V350 a62 62 0 0 1 124 0 V700Z"/></clipPath>
+        <clipPath id="c-sheet"><path d="${sheet}"/></clipPath>
+        <clipPath id="c-wedge"><path d="${wedge}"/></clipPath>
+      </defs>
+      <rect width="800" height="760" fill="url(#light)"/>
+      <g fill="#FFFFFF" opacity=".45" filter="url(#soft)"><path d="M120 -40 L260 -40 L520 760 L420 760Z"/><path d="M300 -40 L360 -40 L640 760 L600 760Z"/></g>
+      <circle cx="600" cy="190" r="74" fill="#E9D3A4" opacity=".55"/>
+
+      <g>
+        <path d="M262 700 V340 a102 102 0 0 1 204 0 V700Z" fill="url(#stone)"/>
+        <path d="M262 700 V340 a102 102 0 0 1 60 -93 V700Z" fill="#FBF5EA" opacity=".5"/>
+        <path d="M302 700 V350 a62 62 0 0 1 124 0 V700Z" fill="url(#inner)"/>
+        <g clip-path="url(#door)">
+          <path d="M290 600 C 330 570, 380 566, 440 590 V700 H290Z" fill="url(#dune)"/>
+          <path d="M290 640 C 340 610, 400 618, 440 640 V700 H290Z" fill="#CF9A72"/>
+        </g>
+        <g transform="translate(364 268)" fill="none" stroke="#B9965A" stroke-width="2"><rect x="-11" y="-11" width="22" height="22"/><rect x="-11" y="-11" width="22" height="22" transform="rotate(45)"/></g>
+        <path d="M232 700 H500 V720 H232Z" fill="#E9DDC6"/><path d="M232 700 H500 V704 H232Z" fill="#FBF5EA"/>
+        <path d="M206 720 H520 V742 H206Z" fill="#E2D3B7"/><path d="M206 720 H520 V724 H206Z" fill="#F7EEDC"/>
+        <path d="M180 742 H540 V760 H180Z" fill="#DACAAA"/>
+      </g>
+
+      <g filter="url(#edge)">
+        <path d="${sheet}" fill="#7E9C97"/>
+        <g clip-path="url(#c-sheet)">
+          <rect x="460" y="0" width="340" height="600" fill="#5E8580" filter="url(#wash)"/>
+          <rect x="460" y="0" width="340" height="600" fill="url(#lace)"/>
+        </g>
+      </g>
+      <path d="M470 0 C 494 50, 516 108, 530 170 C 548 250, 568 336, 610 420" fill="none" stroke="#F7F1E6" stroke-width="9" opacity=".75"/>
+
+      <g filter="url(#edge)">
+        <path d="${fold}" fill="#EEE4D2"/>
+        <path d="${fold}" fill="url(#arab)"/>
+        <path d="M800 400 C 730 440, 650 540, 616 650" fill="none" stroke="#D9C8A8" stroke-width="5"/>
+      </g>
+
+      <ellipse cx="690" cy="560" rx="210" ry="180" fill="#4E756F" filter="url(#wash)"/>
+      <ellipse cx="640" cy="620" rx="140" ry="110" fill="#6F918C" filter="url(#wash)" opacity=".8"/>
+
+      <g filter="url(#edge)">
+        <path d="${wedge}" fill="#C98A6E"/>
+        <g clip-path="url(#c-wedge)"><rect x="320" y="530" width="380" height="240" fill="url(#dia)"/><rect x="320" y="530" width="380" height="240" fill="#B7735A" filter="url(#wash)" opacity=".6"/></g>
+      </g>
+
+      ${dots(60, 520, 420, 280, 320, ['#3E5F5A', '#4E756F'], 0.8, 3.8)}
+      ${dots(70, 470, 380, 330, 380, ['#C9A257', '#D8B66A', '#B8924A'], 0.7, 3.2)}
+      ${dots(14, 80, 80, 360, 300, ['#C9A257'], 0.6, 1.8)}
+      <rect width="800" height="760" filter="url(#grain)"/>`;
+  }
+
+  q.addEventListener('input', render);
+  $('chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-q]');
+    if (!b) return;
+    q.value = b.dataset.q;
+    render();
+    q.focus();
+  });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('snippet').textContent); $('copy').textContent = 'Copied'; }
+    catch { $('copy').textContent = 'Select and copy'; }
+    setTimeout(() => { $('copy').textContent = 'Copy'; }, 1600);
+  });
+  render();
+}
+</script>
+</body>
+</html>

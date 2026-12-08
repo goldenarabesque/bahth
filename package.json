@@ -1,0 +1,19 @@
+{
+  "name": "bahth",
+  "version": "0.1.0",
+  "description": "Arabic search for the web: finds a word with or without harakat, with any hamza, in Arabic script or in Latin and arabizi spellings.",
+  "type": "module",
+  "main": "src/bahth.js",
+  "exports": "./src/bahth.js",
+  "files": ["src"],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": ["arabic", "search", "normalize", "harakat", "tashkeel", "transliteration", "arabizi", "fuzzy-search"],
+  "homepage": "https://goldenarabesque.github.io/bahth/",
+  "repository": "github:goldenarabesque/bahth",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
