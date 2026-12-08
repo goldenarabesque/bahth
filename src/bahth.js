@@ -86,7 +86,7 @@ function splitNormalized(raw, options) {
 // ---------------------------------------------------------------- articles
 
 const LATIN_ARTICLES = new Set(['al', 'el', 'ul', 'l']);
-const SUN = /^[ae](t|th|d|dh|r|z|s|sh|ch|n)$/; // an-Nawawi, ash-Shafi'i, ad-Din…
+const SUN = /^[aeu](t|th|d|dh|r|z|s|sh|ch|n)$/; // an-Nawawi, ash-Shafi'i, Riyadh-us-Saliheen…
 // Small words that a query may contain but a title may not: never required to match.
 const STOP = new Set([
   'd', 'qu', 'j', 'de', 'du', 'des', 'le', 'la', 'les', 'un', 'une', 'et', 'en', 'au', 'aux',
@@ -94,7 +94,7 @@ const STOP = new Set([
   'في', 'من', 'عن', 'علي', 'الي', 'و',
 ]);
 
-/** True for "al", "el" and sun-letter forms such as "an" in "an-Nawawi". */
+/** True for "al", "el", "ul" and sun-letter forms such as "an" in "an-Nawawi" or "us" in "Riyadh-us-Saliheen". */
 export function isLatinArticle(word, next) {
   if (LATIN_ARTICLES.has(word)) return true;
   const m = SUN.exec(word);

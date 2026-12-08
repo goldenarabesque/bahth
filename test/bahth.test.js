@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalize, tokenize, stem, keys, analyse, createSearch, highlight, isLatinArticle } from '../src/bahth.js';
 import books from '../demo/books.js';
+import everyday from '../demo/everyday.js';
 
 test('normalize: harakat, tatweel, alef, ya, ta marbuta, hamza', () => {
   assert.equal(normalize('صَحِيحُ البُخَارِيِّ'), 'صحيح البخاري');
@@ -51,6 +52,7 @@ test('light stem', () => {
 
 test('Latin articles, sun letters included', () => {
   assert.ok(isLatinArticle('al'));
+  assert.ok(isLatinArticle('us', 'saliheen'));
   assert.ok(isLatinArticle('an', 'nawawi'));
   assert.ok(isLatinArticle('ash', 'shafii'));
   assert.ok(!isLatinArticle('an', 'apple'));
@@ -80,53 +82,73 @@ test('analyse explains every word', () => {
   assert.ok(a[2].keys.includes('slhn'));
 });
 
-const search = createSearch(books, { fields: { ar: 2, lat: 2, author: 1, authorLat: 1 } });
-const top = (q) => search.search(q)[0]?.item.lat;
+const search = createSearch(books, { fields: { ar: 2, en: 2, fr: 2, author: 1, authorLat: 1 } });
+const top = (q) => search.search(q)[0]?.item.en;
 
 test('search: the expected book comes first', () => {
   const cases = {
-    'boukhari': 'Sahih al-Boukhari',
-    'صَحِيحُ البُخَارِيِّ': 'Sahih al-Boukhari',
-    'صحيح البخاري': 'Sahih al-Boukhari',
-    'ryad salihin': 'Riyad as-Salihin',
-    'riad salihine': 'Riyad as-Salihin',
-    'الصالحين': 'Riyad as-Salihin',
+    'bukhari': 'Sahih al-Bukhari',
+    'boukhari': 'Sahih al-Bukhari',
+    'صَحِيحُ البُخَارِيِّ': 'Sahih al-Bukhari',
+    'صحيح البخاري': 'Sahih al-Bukhari',
+    'riyadh us saliheen': 'Riyad as-Salihin: Gardens of the Righteous',
+    'riad salihine': 'Riyad as-Salihin: Gardens of the Righteous',
+    'jardins des vertueux': 'Riyad as-Salihin: Gardens of the Righteous',
+    'الصالحين': 'Riyad as-Salihin: Gardens of the Righteous',
     'tirmizi': 'Jami‘ at-Tirmidhi',
     'اغاثه': 'Ighathat al-Lahfan',
     'coran': 'Tafsir Ibn Kathir',
-    'حصن المسلم': 'La Citadelle du musulman (Hisn al-Mouslim)',
-    '40 nawawi': 'Les 40 hadiths de an-Nawawi',
-    'الأربعين': 'Les 40 hadiths de an-Nawawi',
-    'ihya 3ouloum': 'Ihya’ ‘Ouloum ad-Din',
-    'muwata': 'Al-Mouwatta’',
-    'abou daoud': 'Sounan Abi Daoud',
-    'aqeeda': 'Al-‘Aqida al-Wasitiyya',
-    'muqaddimah': 'La Muqaddima',
-    'rahiq makhtum': 'Le Nectar cacheté (Ar-Rahiq al-Makhtoum)',
+    'fortress of the muslim': 'Fortress of the Muslim (Hisn al-Muslim)',
+    'citadelle du musulman': 'Fortress of the Muslim (Hisn al-Muslim)',
+    'حصن المسلم': 'Fortress of the Muslim (Hisn al-Muslim)',
+    'sealed nectar': 'The Sealed Nectar (Ar-Raheeq al-Makhtum)',
+    '40 hadith nawawi': 'An-Nawawi’s Forty Hadith',
+    'الأربعين': 'An-Nawawi’s Forty Hadith',
+    'ihya 3ouloum': 'Ihya’ ‘Ulum ad-Din: The Revival of the Religious Sciences',
+    'ihya ulum ud din': 'Ihya’ ‘Ulum ad-Din: The Revival of the Religious Sciences',
+    'muwata': 'Al-Muwatta’',
+    'abou daoud': 'Sunan Abi Dawud',
+    'aqeeda': 'Al-‘Aqidah al-Wasitiyyah',
+    'muqaddima': 'The Muqaddimah',
   };
   for (const [q, want] of Object.entries(cases)) assert.equal(top(q), want, q);
 });
 
 test('search: typing a word finds it already', () => {
-  assert.equal(top('boukhar'), 'Sahih al-Boukhari');
+  assert.equal(top('bukhar'), 'Sahih al-Bukhari');
   assert.ok(search.search('صحي').length >= 2);
 });
 
 test('search: every word of the query has to match', () => {
-  assert.equal(search.search('boukhari tawhid').length, 0);
+  assert.equal(search.search('bukhari tawhid').length, 0);
   assert.equal(search.search('zzzz').length, 0);
 });
 
 test('search: small words do not block a match', () => {
-  assert.equal(top('les 40 hadiths de nawawi'), 'Les 40 hadiths de an-Nawawi');
-  assert.equal(top('the citadel of the muslim'), 'La Citadelle du musulman (Hisn al-Mouslim)');
+  assert.equal(top('the fortress of the muslim'), 'Fortress of the Muslim (Hisn al-Muslim)');
+  assert.equal(top('les 40 hadiths de nawawi'), 'An-Nawawi’s Forty Hadith');
 });
 
 test('search: highlights point at the matched words', () => {
-  const [r] = search.search('boukhari');
+  const [r] = search.search('bukhari');
   const [[s, e]] = r.highlights.ar[0];
   assert.equal(r.item.ar.slice(s, e), 'البُخَارِيِّ');
-  assert.equal(highlight(r.item.lat, r.highlights.lat[0]), 'Sahih al-<mark>Boukhari</mark>');
+  assert.equal(highlight(r.item.en, r.highlights.en[0]), 'Sahih al-<mark>Bukhari</mark>');
+});
+
+const daily = createSearch(everyday, { fields: { ar: 2, en: 2, fr: 2 } });
+const first = (q) => daily.search(q)[0]?.item.en;
+
+test('search: everyday words, English and French spellings', () => {
+  const cases = {
+    'mohammed': 'Muhammad', 'mouhamad': 'Muhammad', 'ayesha': 'Aisha', 'عايشه': 'Aisha',
+    'yousuf': 'Yusuf', 'mecca': 'Makkah, Mecca', 'madina': 'Madinah, Medina', 'marrakech': 'Marrakesh',
+    'chawarma': 'Shawarma', 'chorba': 'Shorba (soup)', 'ramadhan': 'Ramadan', 'aid': 'Eid',
+    'inshallah': 'Insha’Allah', 'hamdoulillah': 'Alhamdulillah', 'suhur': 'Suhoor',
+    'abderrahmane': 'Abdur-Rahman', 'zainab': 'Zaynab', 'knafeh': 'Kunafa', 'hommos': 'Hummus',
+    'الحمد لله': 'Alhamdulillah', 'quds': 'Jerusalem (al-Quds)',
+  };
+  for (const [q, want] of Object.entries(cases)) assert.equal(first(q), want, q);
 });
 
 test('highlight escapes HTML', () => {

@@ -10,14 +10,16 @@ One file, about 14 KB (under 6 KB gzipped). No dependency, no build step. Works 
 
 | You type | It finds |
 |---|---|
-| `boukhari`, `bukhari`, `al-Bukhari` | صَحِيحُ البُخَارِيِّ |
+| `bukhari`, `boukhari`, `al-Bukhari` | صَحِيحُ البُخَارِيِّ |
 | `صحيح البخاري` | صَحِيحُ البُخَارِيِّ (harakat ignored) |
+| `riyadh us saliheen`, `riad salihine` | رياض الصالحين |
 | `tirmizi`, `tirmidhi` | جامع الترمذي |
-| `اغاثه` | إغاثة اللهفان (no hamza, ه for ة) |
+| `mohammed`, `mouhamad` | محمد |
+| `ayesha`, `عايشه` | عائشة (no hamza, ه for ة) |
+| `shawarma`, `chawarma` | شاورما |
 | `ihya 3ouloum` | إحياء علوم الدين (arabizi) |
 | `coran`, `qur'an` | تفسير القرآن العظيم |
-| `ryad salihin` | رياض الصالحين (no article) |
-| `boukhar` | صحيح البخاري (while typing) |
+| `bukhar` | صحيح البخاري (while typing) |
 
 ## Use it
 

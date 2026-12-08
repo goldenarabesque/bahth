@@ -52,6 +52,10 @@ h1{font:500 clamp(40px,5.4vw,66px)/1.05 "El Messiri",serif;letter-spacing:-.01em
 h1 span{color:var(--gold)}
 .lede{color:var(--muted);font-size:17.5px;max-width:46ch;margin:0 0 28px}
 .tool{max-width:600px}
+.sets{display:inline-flex;gap:4px;padding:4px;margin:0 0 14px;background:rgba(251,248,241,.8);border:1px solid var(--line);border-radius:999px}
+.sets button{font:500 12px/1 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);background:none;border:0;border-radius:999px;min-height:38px;padding:0 16px;cursor:pointer}
+.sets button:hover,.sets button:focus-visible{color:var(--ink);outline:none}
+.sets button[aria-selected=true]{background:var(--navy);color:#F4EEE2}
 .field{position:relative}
 .field svg{position:absolute;left:22px;top:50%;translate:0 -50%;pointer-events:none}
 #q{width:100%;font:500 21px/1.3 "Figtree","Amiri",system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--line2);border-radius:999px;padding:18px 24px 18px 58px;outline:none;box-shadow:0 18px 36px -24px rgba(42,35,28,.45);transition:border-color .2s,box-shadow .2s}
@@ -89,10 +93,14 @@ h1 span{color:var(--gold)}
       <p class="lede">A small JavaScript library that searches Arabic the way people type it: with or without harakat, with any hamza, in Arabic script or in a French, English or arabizi spelling.</p>
     </div>
     <div class="tool" id="search">
+      <div class="sets" role="tablist" aria-label="Sample data">
+        <button type="button" role="tab" id="set-books" aria-selected="true" data-set="books">Books</button>
+        <button type="button" role="tab" id="set-daily" aria-selected="false" data-set="daily">Everyday words</button>
+      </div>
       <div class="field">
         <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search the catalogue</label>
         <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="#1B2B52" stroke-width="1.8"/><path d="M13 13l5 5" stroke="#1B2B52" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <input id="q" type="search" dir="auto" autocomplete="off" spellcheck="false" value="boukhari" placeholder="A title or an author, in any spelling">
+        <input id="q" type="search" dir="auto" autocomplete="off" spellcheck="false" value="bukhari" placeholder="A title or an author, in any spelling">
       </div>
       <ul class="chips" id="chips" aria-label="Examples"></ul>
     </div>
@@ -112,6 +120,8 @@ h1 span{color:var(--gold)}
 @keyframes rise{from{opacity:0;transform:translateY(5px)}}
 .card .t-ar{font:700 27px/1.55 "Amiri",serif;color:var(--ink);padding-right:34px}
 .card .t-lat{font:500 20px/1.35 "El Messiri",serif}
+.card .t-fr{color:var(--muted);font-size:15px;margin-top:1px}
+.card .kind{font:500 10.5px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-top:6px}
 .card .by{color:var(--muted);font-size:14.5px;display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:4px}
 .card .by .ar{font-size:17px}
 mark{background:linear-gradient(transparent 58%,rgba(168,130,58,.3) 0);color:inherit;padding:0 .05em}
@@ -141,7 +151,7 @@ mark{background:linear-gradient(transparent 58%,rgba(168,130,58,.3) 0);color:inh
     <section aria-live="polite">
       <p class="count" id="count"></p>
       <ol class="res" id="res"></ol>
-      <p class="sample">Sample catalogue: 27 classical works, listed the way a French bookshop would list them.</p>
+      <p class="sample" id="sample"></p>
     </section>
     <aside class="eng" aria-label="How the engine reads your search">
       <h2>How it reads your search</h2>
@@ -252,8 +262,32 @@ footer i{font:500 18px "Reem Kufi",sans-serif;font-style:normal;color:var(--terr
 <script type="module">
 import { createSearch, analyse, highlight, normalize, stem, keys } from './src/bahth.js';
 import books from './demo/books.js';
+import everyday from './demo/everyday.js';
 {
-  const search = createSearch(books, { fields: { ar: 2, lat: 2, author: 1, authorLat: 1 }, limit: 8 });
+  const SETS = {
+    books: {
+      search: createSearch(books, { fields: { ar: 2, en: 2, fr: 2, author: 1, authorLat: 1 }, limit: 8 }),
+      placeholder: 'A title or an author, in any spelling',
+      noun: ['book', 'books'],
+      sample: 'Sample catalogue: 27 classical works with their Arabic, English and French titles.',
+      examples: [
+        ['bukhari', 'English'], ['riyadh us saliheen', 'English'], ['fortress of the muslim', 'English title'],
+        ['صَحِيحُ البُخَارِيِّ', 'Arabic, harakat'], ['boukhari', 'French'], ['citadelle du musulman', 'French title'],
+        ['tirmizi', 'Urdu'], ['ihya 3ouloum', 'arabizi'], ['bukhar', 'still typing'],
+      ],
+    },
+    daily: {
+      search: createSearch(everyday, { fields: { ar: 2, en: 2, fr: 2 }, limit: 8 }),
+      placeholder: 'A name, a place, a dish, a word',
+      noun: ['word', 'words'],
+      sample: 'Sample list: 42 first names, places, dishes and everyday words.',
+      examples: [
+        ['mohammed', 'English'], ['ayesha', 'English'], ['mecca', 'English'], ['shawarma', 'English'], ['ramadhan', 'English'],
+        ['عايشه', 'Arabic, typed fast'], ['marrakech', 'French'], ['chorba', 'French'], ['inchallah', 'French'], ['3id', 'arabizi'],
+      ],
+    },
+  };
+  let set = 'books';
   const KIND = {
     exact: ['#1B2B52', 'Same word, once cleaned up'],
     stem: ['#A8823A', 'Same word without article or ending'],
@@ -263,31 +297,37 @@ import books from './demo/books.js';
     typo: ['#3F8A8F', 'One letter off'],
     loose: ['#9A9184', 'Short word, same consonant'],
   };
-  const EXAMPLES = [
-    ['boukhari', 'French'], ['صَحِيحُ', 'harakat'], ['tirmizi', 'Urdu'], ['ryad salihin', 'no article'],
-    ['اغاثه', 'no hamza'], ['ihya 3ouloum', 'arabizi'], ['coran', 'other script'], ['abou daoud', 'short'],
-    ['boukhar', 'typing'], ['الغزالى', 'ى for ي'],
-  ];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const bidi = (s) => esc(s).replace(/([؀-ۿ]+)/g, '<bdi>$1</bdi>');
   const $ = (id) => document.getElementById(id);
   const q = $('q');
 
-  $('chips').innerHTML = EXAMPLES.map(([t, why]) => `<li><button type="button" data-q="${esc(t)}"><span dir="auto">${esc(t)}</span><i>${bidi(why)}</i></button></li>`).join('');
+  function useSet(name, query) {
+    set = name;
+    const S = SETS[set];
+    for (const b of document.querySelectorAll('.sets button')) b.setAttribute('aria-selected', String(b.dataset.set === set));
+    $('chips').innerHTML = S.examples.map(([t, why]) => `<li><button type="button" data-q="${esc(t)}"><span dir="auto">${esc(t)}</span><i>${bidi(why)}</i></button></li>`).join('');
+    $('sample').textContent = S.sample;
+    q.placeholder = S.placeholder;
+    if (query != null) q.value = query;
+    render();
+  }
   $('legend').innerHTML = Object.entries(KIND).map(([k, [c, d]]) => `<dt style="--k:${c}">${k}</dt><dd>${esc(d)}</dd>`).join('');
 
   const hl = (r, field) => highlight(r.item[field], r.highlights[field]?.[0]);
   function render() {
     const text = q.value;
-    const res = text.trim() ? search.search(text) : [];
+    const S = SETS[set];
+    const res = text.trim() ? S.search.search(text) : [];
     for (const b of document.querySelectorAll('#chips button')) b.setAttribute('aria-pressed', String(b.dataset.q === text));
     $('count').innerHTML = !text.trim() ? 'Type a title or an author' : res.length
-      ? `<b>${res.length}</b> ${res.length > 1 ? 'books match' : 'book matches'} every word`
-      : 'No book matches every word';
+      ? `<b>${res.length}</b> ${res.length > 1 ? S.noun[1] + ' match' : S.noun[0] + ' matches'} every word`
+      : `No ${S.noun[0]} matches every word`;
     $('res').innerHTML = res.length ? res.map((r) => `<li class="card">
         <div class="t-ar" lang="ar" dir="rtl">${hl(r, 'ar')}</div>
-        <div class="t-lat">${hl(r, 'lat')}</div>
-        <div class="by"><span class="ar" lang="ar" dir="rtl">${hl(r, 'author')}</span><span>${hl(r, 'authorLat')}</span></div>
+        <div class="t-lat">${hl(r, 'en')}</div>
+        ${r.item.fr !== r.item.en ? `<div class="t-fr" lang="fr">${hl(r, 'fr')}</div>` : ''}
+        ${set === 'books' ? `<div class="by"><span class="ar" lang="ar" dir="rtl">${hl(r, 'author')}</span><span>${hl(r, 'authorLat')}</span></div>` : `<div class="kind">${esc(r.item.kind)}</div>`}
         <div class="why">${r.matches.map((m) => `<span style="--k:${KIND[m.kind][0]}"><bdi>${esc(m.query)}</bdi> → <bdi>${esc(m.word)}</bdi> <b>${m.kind}</b></span>`).join('')}</div>
       </li>`).join('')
       : text.trim() ? '<li class="empty">Nothing here has all these words. Try fewer words, or another spelling.</li>' : '';
@@ -395,6 +435,10 @@ import books from './demo/books.js';
   }
 
   q.addEventListener('input', render);
+  document.querySelector('.sets').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-set]');
+    if (b && b.dataset.set !== set) useSet(b.dataset.set, SETS[b.dataset.set].examples[0][0]);
+  });
   $('chips').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-q]');
     if (!b) return;
@@ -407,7 +451,7 @@ import books from './demo/books.js';
     catch { $('copy').textContent = 'Select and copy'; }
     setTimeout(() => { $('copy').textContent = 'Copy'; }, 1600);
   });
-  render();
+  useSet('books');
 }
 </script>
 </body>
