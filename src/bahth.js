@@ -285,7 +285,7 @@ function compare(q, t, last) {
         if (a.length >= 3) return ['transliteration', MATCH.transliteration];
         if (a.length === 2) short = Math.max(short, twoConsonants(q, t, qa, ta));
         // abou / ابو / abi: one consonant each, so only for real words with vowels
-        if (q.norm.length >= 3 && t.norm.length >= 3 && (qa || /[aeiouy]/.test(q.norm))) loose = true;
+        else if (a.length === 1 && q.norm.length >= 3 && t.norm.length >= 3 && (qa || /[aeiouy]/.test(q.norm))) loose = true;
       }
     }
   }

@@ -169,6 +169,7 @@ const ids = (q, opts) => lib.search(q, opts).map((r) => r.item.id);
 test('search: French words do not meet by their consonants', () => {
   assert.deepEqual(ids('prière').sort(), ['salat', 'sifat']); // not "pour", not "paroles"
   assert.deepEqual(ids('albani'), ['sifat']); // not "ibn", not والبيان
+  assert.ok(!ids('sira').includes('salat')); // not أسرار, even as a fallback
 });
 
 test('search: ibn / bin and abdel / abdul', () => {
