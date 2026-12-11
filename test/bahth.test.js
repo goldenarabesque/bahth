@@ -151,6 +151,47 @@ test('search: everyday words, English and French spellings', () => {
   for (const [q, want] of Object.entries(cases)) assert.equal(first(q), want, q);
 });
 
+// A real catalogue mixes Arabic, transliterations and plain French: short consonant
+// skeletons must not make unrelated words meet.
+const shelf = [
+  { id: 'salat', title: 'Les secrets de la prière', ar: 'أسرار الصلاة', author: 'Ibn al-Qayyim' },
+  { id: 'conseils', title: 'Conseils pour les jeunes', ar: 'نصائح', author: 'Muhammad ibn Salih al-Uthaymin' },
+  { id: 'paroles', title: 'Les bonnes paroles', ar: 'الكلم الطيب', author: 'Ibn Taymiyya' },
+  { id: 'sifat', title: 'La description de la prière du Prophète', ar: 'صفة صلاة النبي', author: 'Muhammad Nasir ad-Din al-Albani' },
+  { id: 'iman', title: "Shajarat al-Iman", ar: 'شجرة الإيمان والبيان', author: 'Abd ar-Rahman as-Sadi' },
+  { id: 'tawhid', title: 'Kitab at-Tawhid', ar: 'كتاب التوحيد', author: 'Muhammad ibn Abd al-Wahhab', authorAr: 'محمد بن عبد الوهاب' },
+  { id: 'durus', title: 'Les leçons importantes', ar: 'الدروس المهمة', author: 'Abd al-Aziz ibn Baz', authorAr: 'عبد العزيز بن باز' },
+  { id: 'sharh', title: 'Sharh as-Sunna', ar: 'شرح السنة', author: 'al-Barbahari' },
+];
+const lib = createSearch(shelf, { fields: { title: 3, ar: 3, author: 2, authorAr: 2 } });
+const ids = (q, opts) => lib.search(q, opts).map((r) => r.item.id);
+
+test('search: French words do not meet by their consonants', () => {
+  assert.deepEqual(ids('prière').sort(), ['salat', 'sifat']); // not "pour", not "paroles"
+  assert.deepEqual(ids('albani'), ['sifat']); // not "ibn", not والبيان
+});
+
+test('search: ibn / bin and abdel / abdul', () => {
+  assert.deepEqual(ids('bin baz'), ['durus']); // "baz" is not عبد
+  assert.deepEqual(ids('ibn baz'), ['durus']);
+  assert.deepEqual(ids('abdel wahhab'), ['tawhid']);
+  assert.deepEqual(ids('abdelwahab'), ['tawhid']);
+  assert.deepEqual(ids('muhammad bin abdul wahhab'), ['tawhid']);
+});
+
+test('search: look-alikes only when nothing matches well', () => {
+  // "aisha" is not on its way to "sharh": nothing here
+  assert.deepEqual(ids('aisha'), []);
+  // a typo still finds the book when it is the best there is
+  assert.deepEqual(ids('barbahary'), ['sharh']);
+  // "nawawi" matches its own books; "nabawi" (one letter apart) would only be noise
+  const n = createSearch([{ t: 'al-Arbain an-Nawawiyya' }, { t: 'at-Tibb an-Nabawi' }, { t: 'Riyad as-Salihin, an-Nawawi' }], { fields: ['t'] });
+  assert.deepEqual(n.search('nawawi').map((r) => r.item.t).sort(), ['Riyad as-Salihin, an-Nawawi', 'al-Arbain an-Nawawiyya']);
+  assert.equal(n.search('nawawi', {}).length, 2);
+  const all = createSearch([{ t: 'al-Arbain an-Nawawiyya' }, { t: 'at-Tibb an-Nabawi' }], { fields: ['t'], fuzzy: 'always' });
+  assert.equal(all.search('nawawi').length, 2);
+});
+
 test('highlight escapes HTML', () => {
   assert.equal(highlight('<b>x</b>', [[3, 4]]), '&lt;b&gt;<mark>x</mark>&lt;/b&gt;');
 });

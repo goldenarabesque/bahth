@@ -78,6 +78,11 @@ export interface SearchOptions<T> {
   options?: NormalizeOptions;
   /** Maximum number of results (20 by default). */
   limit?: number;
+  /**
+   * 'fallback' (default): partial, typo and loose matches only count when no item matches every
+   * query word exactly, by stem, by prefix or by transliteration. 'always': keep them anyway.
+   */
+  fuzzy?: 'fallback' | 'always';
 }
 
 export interface Search<T> {

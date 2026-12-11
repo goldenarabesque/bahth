@@ -183,8 +183,16 @@ export function keys(word) {
     }
   } else if (/\p{L}/u.test(word)) {
     const forms = new Set([word]);
-    const m = /^(al|el|ul)(.{3,})$/.exec(word); // "albukhari"
-    if (m) forms.add(m[2]);
+    // "albukhari": the fused article goes, but only before a real name ("albani" keeps its al)
+    const m = /^(al|el|ul)(.{3,})$/.exec(word);
+    if (m && latinSkeleton(m[2], true).length >= 3) forms.add(m[2]);
+    // "abdel", "abdul", "abdou" are عبد and meet "abd"; in "abdelwahab" the name tells more,
+    // so it meets "wahhab"
+    const abd = /^abd(?:el|al|ul|oul|ou|u|e|o)?(.*)$/.exec(word);
+    if (abd) {
+      if (abd[1].length >= 3) forms.add(abd[1]);
+      else add(latinSkeleton('abd', true));
+    }
     for (const f of forms) {
       for (const g of /[aeiouy]h$/.test(f) ? [f, f.slice(0, -1)] : [f]) {
         add(latinSkeleton(g, true));
@@ -242,25 +250,51 @@ export const MATCH = {
   loose: 0.45,
 };
 
+// Spellings of ابن in names: Ibn Kathir, Muhammad bin Salih, Ben Badis.
+const IBN = new Set(['ibn', 'bin', 'ben', 'ebn', 'ibnu', 'bnu', 'ابن', 'بن']);
+// Whether a word starts with a vowel sound: a, i, ou… in Latin; ا ع و ي… in Arabic (article left out).
+const startsSoft = (w, arabic) => (arabic ? /^[اأإآٱعءؤئوي]/.test(withoutArticle(w)) : /^[aeiouyw2-4]/.test(w));
+
+// Two consonants say little on their own (صيد and سعدي are both s-d), so a two-consonant key
+// only counts, and scores a little less than a longer one, when:
+// - Latin against Latin spelled almost alike (nur / nour, saadi / sadi; "priere" is not "pour");
+// - Arabic against Arabic;
+// - Latin against Arabic, both starting alike (ayesha / عائشة, but "baz" is not عبد,
+//   "sira" is not أسرار).
+// Returns the score, or 0.
+const SHORT_KEY = 0.65;
+function twoConsonants(q, t, qa, ta) {
+  if (!qa && !ta) return distance(q.norm, t.norm, 1) <= 1 ? MATCH.transliteration : 0;
+  if (qa && ta) return SHORT_KEY;
+  return startsSoft(q.norm, qa) === startsSoft(t.norm, ta) ? SHORT_KEY : 0;
+}
+
 function compare(q, t, last) {
   if (q.norm === t.norm) return ['exact', MATCH.exact];
+  if (IBN.has(q.norm) && IBN.has(t.norm)) return ['transliteration', MATCH.transliteration];
   const qa = isArabic(q.norm), ta = isArabic(t.norm);
   if (qa && ta && q.stem.length >= 3 && q.stem === t.stem) return ['stem', MATCH.stem];
   if (qa === ta && q.norm.length >= 2 && (t.norm.startsWith(q.norm) || (qa && withoutArticle(t.norm).startsWith(q.norm)))) {
     return last ? ['prefix', MATCH.prefix] : ['prefix', MATCH.partial];
   }
   let loose = false;
+  let short = 0;
   for (const a of q.keys) {
     for (const b of t.keys) {
       if (a === b) {
-        if (a.length >= 2) return ['transliteration', MATCH.transliteration];
+        if (a.length >= 3) return ['transliteration', MATCH.transliteration];
+        if (a.length === 2) short = Math.max(short, twoConsonants(q, t, qa, ta));
         // abou / ابو / abi: one consonant each, so only for real words with vowels
         if (q.norm.length >= 3 && t.norm.length >= 3 && (qa || /[aeiouy]/.test(q.norm))) loose = true;
       }
     }
   }
+  if (short) return ['transliteration', short];
   if (last) {
-    for (const a of q.keys) if (a.length >= 2 && t.keys.some((b) => b.length > a.length && b.startsWith(a))) return ['partial', MATCH.partial];
+    // While typing: "boukh" → البخاري. Two consonants only against Arabic starting alike
+    // ("aisha" is not on its way to "sharh").
+    const longEnough = (a) => a.length >= 3 || (a.length === 2 && qa !== ta && startsSoft(q.norm, qa) === startsSoft(t.norm, ta));
+    for (const a of q.keys) if (longEnough(a) && t.keys.some((b) => b.length > a.length && b.startsWith(a))) return ['partial', MATCH.partial];
   }
   if (qa === ta && q.norm.length >= 4 && distance(q.norm, t.norm, 1) <= 1) return ['typo', MATCH.typo];
   if (loose) return ['loose', MATCH.loose];
@@ -283,7 +317,10 @@ function values(item, name) {
  *   s.search('boukhari') → [{ item, score, matches, highlights }]
  * fields: names (or { name, weight }) of string or string[] properties.
  */
-export function createSearch(items, { fields, options, limit = 20 } = {}) {
+// Matches that only look alike: dropped when other items match every word well.
+const WEAK = new Set(['partial', 'typo', 'loose']);
+
+export function createSearch(items, { fields, options, limit = 20, fuzzy = 'fallback' } = {}) {
   if (!fields) throw new Error('bahth: fields is required');
   const F = readFields(fields);
   const docs = items.map((item) => ({
@@ -328,8 +365,12 @@ export function createSearch(items, { fields, options, limit = 20 } = {}) {
       const words = doc.fields.reduce((n, vals) => n + vals.reduce((m, v) => m + v.tokens.length, 0), 0);
       results.push({ item: doc.item, score: score / q.length - words * 0.0005, matches, highlights: group(hits) });
     }
-    results.sort((a, b) => b.score - a.score);
-    return results.slice(0, lim);
+    // A typo, a partial key or a loose match is a fallback: when some items match every word
+    // exactly, by stem, by prefix or by transliteration, the look-alikes would only be noise.
+    const weak = (r) => r.matches.some((m) => WEAK.has(m.kind));
+    const kept = fuzzy !== 'always' && results.some((r) => !weak(r)) ? results.filter((r) => !weak(r)) : results;
+    kept.sort((a, b) => b.score - a.score);
+    return kept.slice(0, lim);
   }
 
   return { search, size: docs.length };

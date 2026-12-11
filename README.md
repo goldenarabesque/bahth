@@ -108,18 +108,22 @@ Each query word takes its best match in the item, times the weight of the field 
 | `exact` | 1 | صحيح ↔ صَحِيحُ |
 | `stem` | 0.9 | الأربعين ↔ الأربعون |
 | `prefix` | 0.8 | boukhar ↔ Boukhari (the last word, while typing) |
-| `transliteration` | 0.75 | tirmizi ↔ الترمذي |
+| `transliteration` | 0.75 | tirmizi ↔ الترمذي (0.65 when the key has only two consonants: ayesha ↔ عائشة) |
 | `partial` | 0.6 | the start of another spelling |
 | `typo` | 0.55 | one letter off, words of 4 letters or more |
 | `loose` | 0.45 | short words with one consonant: abou ↔ ابو |
 
 Among equal scores, shorter items come first.
 
+`partial`, `typo` and `loose` are fallbacks: when some items match every query word by `exact`, `stem`, `prefix` or `transliteration`, the items that need a look-alike are left out. Searching *nawawi* gives an-Nawawi's books, not *at-Tibb an-Nabawi* one letter away. Pass `fuzzy: 'always'` to keep them.
+
+A key of two consonants says little on its own (صيد and سعدي are both `sd`), so it only counts between two Latin spellings that are almost alike (*nur* / *nour*), or against Arabic when both words start alike: *ayesha* meets عائشة, but *baz* does not meet عبد, nor *prière* the French *pour*. *ibn*, *bin* and *ben* are the same word, and *abdel*, *abdul* or *abdou* meet عبد (in *abdelwahab*, the name meets الوهاب).
+
 ## API
 
 | | |
 |---|---|
-| `createSearch(items, { fields, options, limit })` | `fields`: `{ name: weight }` or a list of names. A field can be a string or an array of strings. `limit` defaults to 20. Returns `{ search(query, { limit }) }`. |
+| `createSearch(items, { fields, options, limit, fuzzy })` | `fields`: `{ name: weight }` or a list of names. A field can be a string or an array of strings. `limit` defaults to 20. `fuzzy`: `'fallback'` (default, look-alikes only when nothing matches well) or `'always'`. Returns `{ search(query, { limit }) }`. |
 | `normalize(text, options)` | Options, all `true` by default: `harakat`, `tatweel`, `letters` (alef, ya, ta marbuta, Persian forms), `hamza`, `digits`, `latin`. |
 | `tokenize(text)` | Words with their `start` and `end` in the original text and their `norm`. |
 | `stem(word)`, `keys(word)` | For one normalized word. |
@@ -129,7 +133,7 @@ Among equal scores, shorter items come first.
 ## Limits
 
 - It scans every item: around 40 ms over 5,000 titles (measured in Node). Fine for a catalogue or a site search; for hundreds of thousands of items, put a real index in front.
-- Keys are loose on purpose, so unrelated words sometimes share one. Exact and stem matches always rank above them.
+- Keys are loose on purpose, so unrelated words sometimes share one (*saadi* and صيد). Exact and stem matches always rank above them.
 - Light stemming is not morphology: it does not link كتب, كاتب and مكتبة.
 
 ## Develop

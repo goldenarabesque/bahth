@@ -1,6 +1,6 @@
 {
   "name": "@majhul/bahth",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Arabic search for the web: finds a word with or without harakat, with any hamza, in Arabic script or in English, French and arabizi spellings.",
   "type": "module",
   "main": "./src/bahth.js",
